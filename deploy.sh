@@ -8,7 +8,7 @@
 set -uo pipefail
 
 OWNER="youn0080-sudo"
-REPO="photo-press"
+REPO="-"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 URL="https://${OWNER}.github.io/${REPO}/"
 
