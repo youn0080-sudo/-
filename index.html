@@ -94,7 +94,7 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 10px;
-    margin-bottom: 12px;
+    margin-bottom: 8px;
   }
   .capture-btn {
     position: relative;
@@ -114,6 +114,8 @@
     box-shadow: var(--shadow);
     transition: transform 0.08s ease;
     text-align: center;
+    -webkit-user-select: none;
+    user-select: none;
   }
   .capture-btn.primary {
     background: var(--accent);
@@ -126,13 +128,23 @@
     font-weight: 500;
     opacity: 0.85;
   }
-  .capture-btn input[type="file"] {
-    position: absolute;
-    inset: 0;
+  .capture-note {
+    margin: 0 0 12px;
+    font-size: 12px;
+    color: var(--ink-muted);
+    text-align: center;
+  }
+
+  /* 실제 파일 입력은 화면 밖에 두고 label 로 연다 */
+  .ghost-input {
+    position: fixed;
+    left: 0;
+    bottom: 0;
+    width: 1px;
+    height: 1px;
     opacity: 0;
-    width: 100%;
-    height: 100%;
-    cursor: pointer;
+    pointer-events: none;
+    z-index: -1;
   }
 
   .controls-card {
@@ -462,7 +474,7 @@
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.18s ease, transform 0.18s ease;
-    z-index: 60;
+    z-index: 70;
     max-width: calc(100vw - 32px);
     text-align: center;
   }
@@ -484,6 +496,179 @@
     font-weight: 600;
   }
   .confirm-strip.show { display: flex; }
+
+  /* ── 연속 촬영 화면 ─────────────────────────────── */
+  body.shot-open { overflow: hidden; }
+
+  .shot-mode {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: none;
+    flex-direction: column;
+    background: #0b0d0e;
+    color: #f4f4f5;
+    padding: calc(14px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+  }
+  .shot-mode.open { display: flex; }
+
+  .shot-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .shot-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #5eead4;
+  }
+  .rec-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: #f43f5e;
+    animation: recPulse 1.6s infinite;
+  }
+  @keyframes recPulse {
+    0% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.55); }
+    70% { box-shadow: 0 0 0 9px rgba(244, 63, 94, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0); }
+  }
+  .shot-count {
+    font-size: 13px;
+    color: #d4d4d8;
+    background: #1b1e20;
+    border: 1px solid #2c3033;
+    padding: 6px 12px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .shot-count strong {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    color: #fff;
+    margin-right: 1px;
+  }
+
+  .shot-stage {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .shot-frame {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    border-radius: 18px;
+    background: #16191b;
+    border: 1px solid #2a2e31;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .shot-frame img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+  .shot-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    font-size: 40px;
+    color: #52525b;
+  }
+  .shot-placeholder span {
+    font-size: 13px;
+    color: #a1a1aa;
+    text-align: center;
+    padding: 0 18px;
+  }
+  .shot-size {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 8px;
+    background: rgba(20, 184, 166, 0.94);
+    color: #042f2e;
+  }
+  .shot-busy {
+    text-align: center;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #5eead4;
+  }
+  .shot-hint {
+    margin: 0;
+    text-align: center;
+    font-size: 12.5px;
+    color: #a1a1aa;
+  }
+  .shot-hint b { color: #e4e4e7; }
+
+  .shot-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .shot-next {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 0;
+    border-radius: 16px;
+    padding: 18px;
+    background: #14b8a6;
+    color: #042f2e;
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 900;
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .shot-next:active { transform: scale(0.99); }
+  .shot-home {
+    border: 1.5px solid #3f3f46;
+    background: transparent;
+    color: #e4e4e7;
+    border-radius: 14px;
+    padding: 13px;
+    font-family: inherit;
+    font-size: 14.5px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .shot-home .count-chip {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    background: #27272a;
+    color: #5eead4;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
   .install-bar {
     display: flex;
     flex-direction: column;
@@ -522,7 +707,7 @@
   <header>
     <div class="title-group">
       <h1>📷 한입 사진 압축기</h1>
-      <p>글씨는 선명하게, 용량은 최소로 줄여 수십 장도 바로 보내요</p>
+      <p>찍고 ‘사진 사용’만 누르면 다음 장이 바로 · 홈으로 안 나가요</p>
     </div>
     <div class="stats-pill" id="totalStats">0장 · 0 KB</div>
   </header>
@@ -534,17 +719,19 @@
 
 
   <div class="capture-grid">
-    <label class="capture-btn primary">
-      <span>📸 바로 사진 찍기</span>
-      <span class="sub">찍자마자 최소용량 저장</span>
-      <input type="file" id="camInput" accept="image/*" capture="environment">
+    <label class="capture-btn primary" for="camInput">
+      <span>📸 연속으로 찍기</span>
+      <span class="sub">확인 누르면 다음 장 바로</span>
     </label>
-    <label class="capture-btn">
+    <label class="capture-btn" for="libInput">
       <span>🖼️ 보관함에서 넣기</span>
       <span class="sub">수십 장도 한꺼번에 압축</span>
-      <input type="file" id="libInput" accept="image/*" multiple>
     </label>
   </div>
+  <p class="capture-note">찍는 동안에도 <b>🏠 홈화면으로</b> 버튼은 화면 아래에 늘 있어요</p>
+
+  <input type="file" id="camInput" class="ghost-input" accept="image/*" capture="environment">
+  <input type="file" id="libInput" class="ghost-input" accept="image/*" multiple>
 
   <div class="controls-card">
     <div class="controls-row">
@@ -583,6 +770,34 @@
   <div class="bottom-inner">
     <button type="button" class="send-btn" id="shareBtn" disabled>
       <span>📤 카톡·다른 앱으로 한 번에 보내기</span>
+    </button>
+  </div>
+</div>
+
+<!-- 연속 촬영 화면: 찍은 사진을 보여주고, 다음 장·홈화면 버튼을 둔다 -->
+<div class="shot-mode" id="shotMode" role="dialog" aria-modal="true" aria-label="연속 촬영" aria-hidden="true">
+  <div class="shot-head">
+    <span class="shot-live"><span class="rec-dot"></span>연속 촬영</span>
+    <span class="shot-count"><strong id="shotCount">0</strong>장 담았어요</span>
+  </div>
+
+  <div class="shot-stage">
+    <div class="shot-frame">
+      <img id="shotLastImg" alt="방금 찍어 압축한 사진" hidden>
+      <div class="shot-placeholder" id="shotPlaceholder">
+        📸
+        <span>카메라가 열리면 찍고 <b>‘사진 사용’</b>을 눌러 주세요</span>
+      </div>
+      <span class="shot-size" id="shotSize" hidden></span>
+    </div>
+    <div class="shot-busy" id="shotBusy" hidden>⏳ 용량 줄이는 중…</div>
+    <p class="shot-hint" id="shotHint">확인(사진 사용)을 누르면 <b>다음 장이 바로</b> 열려요</p>
+  </div>
+
+  <div class="shot-actions">
+    <label class="shot-next" for="camInput">📸 다음 장 찍기</label>
+    <button type="button" class="shot-home" id="shotHomeBtn">
+      🏠 홈화면으로 <span class="count-chip" id="shotHomeCount">0장</span>
     </button>
   </div>
 </div>
@@ -661,6 +876,20 @@
   const modalCloseBtn = document.getElementById('modalCloseBtn');
   const modalDownloadLink = document.getElementById('modalDownloadLink');
   const toastEl = document.getElementById('toast');
+
+  const shotMode = document.getElementById('shotMode');
+  const shotCountEl = document.getElementById('shotCount');
+  const shotHomeCountEl = document.getElementById('shotHomeCount');
+  const shotLastImg = document.getElementById('shotLastImg');
+  const shotPlaceholder = document.getElementById('shotPlaceholder');
+  const shotSize = document.getElementById('shotSize');
+  const shotBusy = document.getElementById('shotBusy');
+  const shotHint = document.getElementById('shotHint');
+  const shotHomeBtn = document.getElementById('shotHomeBtn');
+
+  // 연속 촬영 세션 상태
+  const session = { active: false, count: 0, pending: 0, last: null };
+  let sessionToken = 0;
 
   let toastTimer = null;
   function showToast(msg) {
@@ -809,7 +1038,7 @@
       galleryWrap.innerHTML = `
         <div class="empty">
           <strong>아직 압축된 사진이 없어요</strong>
-          <p>위에서 사진을 찍거나 보관함에서 고르면<br>글자가 보이는 최소 용량으로 바로 줄여 담아둘게요.</p>
+          <p>위에서 <b>연속으로 찍기</b>를 누르면<br>찍는 대로 최소 용량으로 담아둘게요.</p>
         </div>`;
       return;
     }
@@ -975,6 +1204,118 @@
     };
   }
 
+  /* ── 연속 촬영 ───────────────────────────────────── */
+
+  function renderShotMode() {
+    shotCountEl.textContent = session.count;
+    shotHomeCountEl.textContent = `${session.count}장`;
+    shotBusy.hidden = session.pending === 0;
+
+    if (session.last) {
+      shotLastImg.src = session.last.dataUrl;
+      shotLastImg.hidden = false;
+      shotPlaceholder.hidden = true;
+      shotSize.hidden = false;
+      shotSize.textContent = `${formatBytes(session.last.compressedSize)} · ${session.last.width}×${session.last.height}`;
+      shotHint.innerHTML = '방금 사진은 보관함에 담았어요 · <b>다음 장</b>을 누르거나 ‘사진 사용’을 누르면 이어져요';
+    } else {
+      shotLastImg.hidden = true;
+      shotPlaceholder.hidden = false;
+      shotSize.hidden = true;
+      shotHint.innerHTML = '확인(사진 사용)을 누르면 <b>다음 장이 바로</b> 열려요';
+    }
+  }
+
+  function openShotMode() {
+    if (session.active) return;
+    session.active = true;
+    session.count = 0;
+    session.pending = 0;
+    session.last = null;
+    sessionToken += 1;
+    shotMode.classList.add('open');
+    shotMode.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('shot-open');
+    renderShotMode();
+  }
+
+  function closeShotMode() {
+    session.active = false;
+    sessionToken += 1;
+    shotMode.classList.remove('open');
+    shotMode.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('shot-open');
+  }
+
+  function goHome() {
+    const taken = session.count;
+    closeShotMode();
+    session.count = 0;
+    session.last = null;
+    session.pending = 0;
+    window.scrollTo({ top: 0 });
+    refresh();
+    showToast(taken > 0
+      ? `${taken}장 압축해서 보관함에 담았어요.`
+      : '홈화면으로 왔어요.');
+  }
+
+  shotHomeBtn.addEventListener('click', goHome);
+
+  async function processShot(file, token) {
+    try {
+      const obj = await compressFile(file);
+      await dbPut(obj);
+      selectedIds.add(obj.id);
+      if (token === sessionToken) {
+        session.last = obj;
+      }
+      await refresh();
+    } catch (err) {
+      showToast(`사진 저장 실패: ${(err && err.message) || '알 수 없는 오류'}`);
+    } finally {
+      if (token === sessionToken) {
+        session.pending = Math.max(0, session.pending - 1);
+        renderShotMode();
+      }
+    }
+  }
+
+  function onCameraShot(file) {
+    if (!file) {
+      // 카메라에서 취소/닫힘 — 연속 촬영을 끝내고 홈으로
+      if (session.active) {
+        const taken = session.count;
+        closeShotMode();
+        session.count = 0;
+        session.last = null;
+        session.pending = 0;
+        refresh();
+        showToast(taken > 0
+          ? `연속 촬영 끝! ${taken}장 압축해서 담았어요.`
+          : '연속 촬영을 마쳤어요.');
+      }
+      return;
+    }
+
+    openShotMode();
+    session.count += 1;
+    session.pending += 1;
+    renderShotMode();
+
+    // ⚠️ 모바일 브라우저 정책: await 전에, 이 클릭 핸들러 안에서
+    //    동기적으로 다음 카메라를 열어야 한다. (실패하면 화면의 큰 버튼으로)
+    try { camInput.click(); } catch (_) {}
+
+    processShot(file, sessionToken);
+  }
+
+  camInput.addEventListener('change', (e) => {
+    const file = (e.target.files && e.target.files[0]) || null;
+    e.target.value = '';
+    onCameraShot(file);
+  });
+
   async function handleFiles(fileList) {
     const files = Array.from(fileList || []).filter(f => !f.type || f.type.startsWith('image/'));
     if (files.length === 0) return;
@@ -998,13 +1339,10 @@
     else showToast(`오류: ${lastErr}`);
   }
 
-  camInput.addEventListener('change', (e) => {
-    handleFiles(e.target.files);
-    e.target.value = '';
-  });
   libInput.addEventListener('change', (e) => {
-    handleFiles(e.target.files);
+    const files = Array.from(e.target.files || []);
     e.target.value = '';
+    handleFiles(files);
   });
 
   toggleAllBtn.addEventListener('click', () => {

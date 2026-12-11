@@ -1,6 +1,6 @@
 /* 한입 사진 압축기 — 오프라인 실행용 서비스 워커
    네트워크 우선(항상 최신), 실패하면 캐시로 응답한다. */
-const CACHE = 'photo-press-v1';
+const CACHE = 'photo-press-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -35,8 +35,12 @@ self.addEventListener('fetch', (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
 
+    // 문서(페이지)는 브라우저 HTTP 캐시를 건너뛰고 항상 새로 받아
+    // 새 버전이 폰에 바로 반영되게 한다.
+    const isDocument = req.mode === 'navigate' || req.destination === 'document';
+
     try {
-      const res = await fetch(req);
+      const res = await fetch(req, isDocument ? { cache: 'no-store' } : undefined);
       if (res && res.ok && res.type === 'basic') {
         cache.put(req, res.clone()).catch(() => {});
       }
