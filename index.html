@@ -46,6 +46,7 @@
   }
 
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
   html, body {
     margin: 0;
     padding: 0;
@@ -512,6 +513,16 @@
   }
   .shot-mode.open { display: flex; }
 
+  .shot-inner {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
   .shot-head {
     display: flex;
     align-items: center;
@@ -776,6 +787,7 @@
 
 <!-- 연속 촬영 화면: 찍은 사진을 보여주고, 다음 장·홈화면 버튼을 둔다 -->
 <div class="shot-mode" id="shotMode" role="dialog" aria-modal="true" aria-label="연속 촬영" aria-hidden="true">
+ <div class="shot-inner">
   <div class="shot-head">
     <span class="shot-live"><span class="rec-dot"></span>연속 촬영</span>
     <span class="shot-count"><strong id="shotCount">0</strong>장 담았어요</span>
@@ -800,6 +812,7 @@
       🏠 홈화면으로 <span class="count-chip" id="shotHomeCount">0장</span>
     </button>
   </div>
+ </div>
 </div>
 
 <div class="modal" id="previewModal">
