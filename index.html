@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>한입 사진 압축기</title>
+<meta name="description" content="사진을 찍으면 글씨가 읽히는 선에서 최소 용량으로 줄여 보관하고, 여러 장을 한 번에 카톡으로 보냅니다.">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="사진압축">
+<style>
+  :root {
+    --bg: #f4f3ef;
+    --surface: #ffffff;
+    --surface-2: #ebe9e2;
+    --ink: #18181b;
+    --ink-muted: #64635e;
+    --line: #dfddd4;
+    --accent: #0f766e;
+    --accent-ink: #ffffff;
+    --accent-soft: #ccfbf1;
+    --accent-soft-ink: #115e59;
+    --danger: #dc2626;
+    --shadow: 0 2px 10px rgba(24, 24, 27, 0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121314;
+      --surface: #1c1e20;
+      --surface-2: #26292c;
+      --ink: #f4f4f5;
+      --ink-muted: #a1a1aa;
+      --line: #2e3236;
+      --accent: #14b8a6;
+      --accent-ink: #042f2e;
+      --accent-soft: #134e4a;
+      --accent-soft-ink: #99f6e4;
+      --danger: #f87171;
+      --shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+    }
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.45;
+  }
+
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 16px 16px calc(108px + env(safe-area-inset-bottom));
+  }
+
+  header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .title-group h1 {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .title-group p {
+    margin: 3px 0 0;
+    font-size: 13px;
+    color: var(--ink-muted);
+  }
+  .stats-pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--surface-2);
+    color: var(--ink);
+    padding: 6px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .capture-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .capture-btn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 16px 12px;
+    border-radius: 16px;
+    border: 1.5px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    transition: transform 0.08s ease;
+    text-align: center;
+  }
+  .capture-btn.primary {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+  }
+  .capture-btn:active { transform: scale(0.98); }
+  .capture-btn span.sub {
+    font-size: 11.5px;
+    font-weight: 500;
+    opacity: 0.85;
+  }
+  .capture-btn input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+
+  .controls-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .controls-label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink-muted);
+  }
+  .seg {
+    display: inline-flex;
+    background: var(--surface-2);
+    padding: 3px;
+    border-radius: 10px;
+    gap: 3px;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .seg button {
+    border: 0;
+    background: transparent;
+    color: var(--ink-muted);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .seg button.active {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+  }
+  .controls-hint {
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+
+  .list-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 6px 0 10px;
+    gap: 8px;
+  }
+  .list-head h2 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink-muted);
+  }
+  .list-actions {
+    display: flex;
+    gap: 6px;
+  }
+  .ghost-btn {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .ghost-btn.danger { color: var(--danger); }
+
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .card {
+    position: relative;
+    background: var(--surface);
+    border: 1.5px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+  }
+  .card.selected {
+    border-color: var(--accent);
+  }
+  .thumb-wrap {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    background: var(--surface-2);
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .thumb-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .check-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    border: 2px solid #fff;
+    background: rgba(24, 24, 27, 0.5);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+  }
+  .card.selected .check-badge {
+    background: var(--accent);
+    border-color: #fff;
+  }
+  .save-badge {
+    position: absolute;
+    bottom: 6px;
+    right: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: rgba(15, 118, 110, 0.92);
+    color: #fff;
+  }
+  .card-body {
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .size-line {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .size-line span.orig {
+    color: var(--ink-muted);
+    font-weight: 500;
+    text-decoration: line-through;
+    margin-right: 4px;
+  }
+  .meta-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--ink-muted);
+  }
+  .mini-del {
+    border: 0;
+    background: transparent;
+    color: var(--ink-muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 2px 4px;
+    cursor: pointer;
+  }
+  .mini-del:hover { color: var(--danger); }
+
+  .empty {
+    background: var(--surface);
+    border: 1.5px dashed var(--line);
+    border-radius: 16px;
+    padding: 36px 18px;
+    text-align: center;
+    color: var(--ink-muted);
+  }
+  .empty strong {
+    display: block;
+    color: var(--ink);
+    font-size: 15px;
+    margin-bottom: 6px;
+  }
+  .empty p {
+    margin: 0;
+    font-size: 13px;
+  }
+
+  .busy-bar {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    color: var(--accent-soft-ink);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .busy-bar.show { display: flex; }
+
+  .bottom-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+    z-index: 20;
+  }
+  .bottom-inner {
+    max-width: 720px;
+    margin: 0 auto;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .send-btn {
+    flex: 1;
+    border: 0;
+    border-radius: 14px;
+    padding: 14px 16px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .send-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.9);
+    z-index: 50;
+    flex-direction: column;
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  }
+  .modal.open { display: flex; }
+  .modal-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #fff;
+    font-size: 13px;
+    margin-bottom: 10px;
+  }
+  .modal-close {
+    border: 1px solid rgba(255,255,255,0.3);
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .modal-img-box {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: auto;
+  }
+  .modal-img-box img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 8px;
+  }
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .modal-actions a {
+    flex: 1;
+    text-align: center;
+    text-decoration: none;
+    border-radius: 12px;
+    padding: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(16px);
+    background: #18181b;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 14px;
+    border-radius: 10px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    z-index: 60;
+    max-width: calc(100vw - 32px);
+    text-align: center;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  .confirm-strip {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--surface);
+    border: 1.5px solid var(--danger);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .confirm-strip.show { display: flex; }
+  .install-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .install-bar[hidden] { display: none; }
+  .install-btn {
+    width: 100%;
+    border: 1.5px solid var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent-soft-ink);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 800;
+    padding: 12px 14px;
+    border-radius: 14px;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+  }
+  .install-btn:active { transform: scale(0.99); }
+  .install-note {
+    margin: 0;
+    font-size: 12px;
+    color: var(--ink-muted);
+    text-align: center;
+  }
+  .install-note[hidden] { display: none; }
+  @media (display-mode: standalone) {
+    .install-bar { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title-group">
+      <h1>📷 한입 사진 압축기</h1>
+      <p>글씨는 선명하게, 용량은 최소로 줄여 수십 장도 바로 보내요</p>
+    </div>
+    <div class="stats-pill" id="totalStats">0장 · 0 KB</div>
+  </header>
+
+  <div class="install-bar" id="installBar" hidden>
+    <button type="button" class="install-btn" id="installBtn">📲 홈 화면에 앱 설치</button>
+    <p class="install-note" id="installNote" hidden>브라우저 메뉴의 ‘앱 설치’ 또는 ‘홈 화면에 추가’로도 설치할 수 있어요.</p>
+  </div>
+
+
+  <div class="capture-grid">
+    <label class="capture-btn primary">
+      <span>📸 바로 사진 찍기</span>
+      <span class="sub">찍자마자 최소용량 저장</span>
+      <input type="file" id="camInput" accept="image/*" capture="environment">
+    </label>
+    <label class="capture-btn">
+      <span>🖼️ 보관함에서 넣기</span>
+      <span class="sub">수십 장도 한꺼번에 압축</span>
+      <input type="file" id="libInput" accept="image/*" multiple>
+    </label>
+  </div>
+
+  <div class="controls-card">
+    <div class="controls-row">
+      <span class="controls-label">압축 모드</span>
+      <div class="seg" id="modeSeg">
+        <button type="button" data-mode="text-color" class="active">글자 선명 최소</button>
+        <button type="button" data-mode="doc-bw">초경량 흑백문서</button>
+        <button type="button" data-mode="high-text">깨알글씨 문서</button>
+      </div>
+    </div>
+    <p class="controls-hint" id="modeHint">긴 변 1,350px · 글씨가 읽히는 선에서 최소 용량(보통 60~120 KB)으로 줄여요</p>
+  </div>
+
+  <div class="busy-bar" id="busyBar">⏳ 글자 선명도를 유지하며 최소 용량으로 줄이는 중…</div>
+
+  <div class="confirm-strip" id="confirmClear">
+    <span>보관함 사진을 모두 비울까요?</span>
+    <div style="display:flex;gap:6px;">
+      <button type="button" class="ghost-btn" id="cancelClearBtn">취소</button>
+      <button type="button" class="ghost-btn danger" id="doClearBtn">비우기</button>
+    </div>
+  </div>
+
+  <div class="list-head">
+    <h2>압축 보관함 (<span id="countLabel">0</span>장)</h2>
+    <div class="list-actions">
+      <button type="button" class="ghost-btn" id="toggleAllBtn">전체 선택</button>
+      <button type="button" class="ghost-btn danger" id="clearAllBtn">비우기</button>
+    </div>
+  </div>
+
+  <div id="galleryWrap"></div>
+</div>
+
+<div class="bottom-bar">
+  <div class="bottom-inner">
+    <button type="button" class="send-btn" id="shareBtn" disabled>
+      <span>📤 카톡·다른 앱으로 한 번에 보내기</span>
+    </button>
+  </div>
+</div>
+
+<div class="modal" id="previewModal">
+  <div class="modal-top">
+    <span id="modalTitle">글자 확인</span>
+    <button type="button" class="modal-close" id="modalCloseBtn">닫기</button>
+  </div>
+  <div class="modal-img-box">
+    <img id="modalImg" alt="압축된 사진 미리보기">
+  </div>
+  <div class="modal-actions">
+    <a id="modalDownloadLink" download="compressed.jpg">이 사진만 따로 저장·공유</a>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const DB_NAME = 'photo_press_v2';
+  const STORE = 'photos';
+  const MODE_KEY = 'photo_mode';
+  const MODES = {
+    'text-color': {
+      maxSide: 1350,
+      quality: 0.48,
+      softCap: 130 * 1024,
+      bw: false,
+      contrast: 1.10,
+      hint: '긴 변 1,350px · 글씨가 읽히는 선에서 최소 용량(보통 60~120 KB)으로 줄여요'
+    },
+    'doc-bw': {
+      maxSide: 1350,
+      quality: 0.42,
+      softCap: 85 * 1024,
+      bw: true,
+      contrast: 1.35,
+      hint: '흑백 고대비 · 영수증/서류 글자를 또렷하게 살리고 용량을 극한으로 줄여요 (보통 35~75 KB)'
+    },
+    'high-text': {
+      maxSide: 1800,
+      quality: 0.58,
+      softCap: 240 * 1024,
+      bw: false,
+      contrast: 1.08,
+      hint: '긴 변 1,800px · 아주 작은 깨알 글씨가 많은 표·계약서에 좋아요 (보통 130~220 KB)'
+    }
+  };
+
+  let currentMode = localStorage.getItem(MODE_KEY) || 'text-color';
+  if (!MODES[currentMode]) currentMode = 'text-color';
+
+  let items = [];
+  let selectedIds = new Set();
+  const memFallback = [];
+
+  const camInput = document.getElementById('camInput');
+  const libInput = document.getElementById('libInput');
+  const modeSeg = document.getElementById('modeSeg');
+  const modeHint = document.getElementById('modeHint');
+  const busyBar = document.getElementById('busyBar');
+  const galleryWrap = document.getElementById('galleryWrap');
+  const countLabel = document.getElementById('countLabel');
+  const totalStats = document.getElementById('totalStats');
+  const shareBtn = document.getElementById('shareBtn');
+  const toggleAllBtn = document.getElementById('toggleAllBtn');
+  const clearAllBtn = document.getElementById('clearAllBtn');
+  const confirmClear = document.getElementById('confirmClear');
+  const cancelClearBtn = document.getElementById('cancelClearBtn');
+  const doClearBtn = document.getElementById('doClearBtn');
+  const previewModal = document.getElementById('previewModal');
+  const modalImg = document.getElementById('modalImg');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalCloseBtn = document.getElementById('modalCloseBtn');
+  const modalDownloadLink = document.getElementById('modalDownloadLink');
+  const toastEl = document.getElementById('toast');
+
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3200);
+  }
+
+  function formatBytes(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    const parts = dataUrl.split(',');
+    const mime = (parts[0].match(/:(.*?);/) || [])[1] || 'image/jpeg';
+    const bin = atob(parts[1]);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: mime });
+  }
+
+  function dataUrlByteSize(dataUrl) {
+    const base64 = dataUrl.split(',')[1] || '';
+    return Math.floor(base64.length * 0.75);
+  }
+
+  function openDB() {
+    return new Promise((resolve, reject) => {
+      if (!('indexedDB' in window)) return reject(new Error('no_idb'));
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE)) {
+          db.createObjectStore(STORE, { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function dbGetAll() {
+    try {
+      const db = await openDB();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, 'readonly');
+        const req = tx.objectStore(STORE).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    } catch {
+      return memFallback.slice();
+    }
+  }
+
+  async function dbPut(obj) {
+    try {
+      const db = await openDB();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).put(obj);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch {
+      memFallback.unshift(obj);
+    }
+  }
+
+  async function dbDelete(id) {
+    try {
+      const db = await openDB();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch {
+      const idx = memFallback.findIndex(x => x.id === id);
+      if (idx >= 0) memFallback.splice(idx, 1);
+    }
+  }
+
+  async function dbClear() {
+    try {
+      const db = await openDB();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch {
+      memFallback.length = 0;
+    }
+  }
+
+  async function refresh() {
+    const all = await dbGetAll();
+    all.sort((a, b) => b.createdAt - a.createdAt);
+    items = all;
+    if (selectedIds.size === 0 && items.length > 0) {
+      items.forEach(it => selectedIds.add(it.id));
+    }
+    render();
+  }
+
+  function updateModeUI() {
+    modeSeg.querySelectorAll('button').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.mode === currentMode);
+    });
+    modeHint.textContent = MODES[currentMode].hint;
+  }
+
+  modeSeg.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-mode]');
+    if (!btn) return;
+    currentMode = btn.dataset.mode;
+    localStorage.setItem(MODE_KEY, currentMode);
+    updateModeUI();
+  });
+
+  function render() {
+    countLabel.textContent = items.length;
+    const totalBytes = items.reduce((acc, it) => acc + it.compressedSize, 0);
+    totalStats.textContent = `${items.length}장 · ${formatBytes(totalBytes)}`;
+
+    const selectedItems = items.filter(it => selectedIds.has(it.id));
+    const selBytes = selectedItems.reduce((acc, it) => acc + it.compressedSize, 0);
+    if (selectedItems.length > 0) {
+      shareBtn.disabled = false;
+      shareBtn.textContent = `📤 ${selectedItems.length}장 카톡·다른 앱으로 보내기 (${formatBytes(selBytes)})`;
+    } else {
+      shareBtn.disabled = true;
+      shareBtn.textContent = '📤 보낼 사진을 선택해 주세요';
+    }
+
+    const allSelected = items.length > 0 && selectedItems.length === items.length;
+    toggleAllBtn.textContent = allSelected ? '선택 해제' : '전체 선택';
+
+    if (items.length === 0) {
+      galleryWrap.innerHTML = `
+        <div class="empty">
+          <strong>아직 압축된 사진이 없어요</strong>
+          <p>위에서 사진을 찍거나 보관함에서 고르면<br>글자가 보이는 최소 용량으로 바로 줄여 담아둘게요.</p>
+        </div>`;
+      return;
+    }
+
+    galleryWrap.innerHTML = '';
+    const grid = document.createElement('div');
+    grid.className = 'gallery';
+
+    items.forEach(it => {
+      const isSel = selectedIds.has(it.id);
+      const savedPct = it.origSize > 0
+        ? Math.max(0, Math.round((1 - it.compressedSize / it.origSize) * 100))
+        : 0;
+
+      const card = document.createElement('div');
+      card.className = 'card' + (isSel ? ' selected' : '');
+
+      const thumb = document.createElement('div');
+      thumb.className = 'thumb-wrap';
+      thumb.innerHTML = `
+        <img src="${it.dataUrl}" alt="${it.name}">
+        <button type="button" class="check-badge" aria-label="선택">${isSel ? '✓' : ''}</button>
+        <span class="save-badge">-${savedPct}%</span>
+      `;
+      thumb.addEventListener('click', (e) => {
+        if (e.target.closest('.check-badge')) {
+          if (selectedIds.has(it.id)) selectedIds.delete(it.id);
+          else selectedIds.add(it.id);
+          render();
+        } else {
+          openPreview(it);
+        }
+      });
+
+      const body = document.createElement('div');
+      body.className = 'card-body';
+      body.innerHTML = `
+        <div class="size-line"><span class="orig">${formatBytes(it.origSize)}</span>${formatBytes(it.compressedSize)}</div>
+        <div class="meta-line">
+          <span>${it.width}×${it.height}</span>
+          <button type="button" class="mini-del">삭제</button>
+        </div>
+      `;
+      body.querySelector('.mini-del').addEventListener('click', async () => {
+        await dbDelete(it.id);
+        selectedIds.delete(it.id);
+        await refresh();
+      });
+
+      card.appendChild(thumb);
+      card.appendChild(body);
+      grid.appendChild(card);
+    });
+
+    galleryWrap.appendChild(grid);
+  }
+
+  function openPreview(it) {
+    modalImg.src = it.dataUrl;
+    modalTitle.textContent = `${formatBytes(it.compressedSize)} (${it.width}×${it.height}) · 글자 확인`;
+    modalDownloadLink.href = it.dataUrl;
+    modalDownloadLink.download = it.name;
+    previewModal.classList.add('open');
+  }
+
+  modalCloseBtn.addEventListener('click', () => {
+    previewModal.classList.remove('open');
+  });
+  previewModal.addEventListener('click', (e) => {
+    if (e.target === previewModal) previewModal.classList.remove('open');
+  });
+
+  function loadByObjectUrl(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('objurl_fail')); };
+      img.src = url;
+    });
+  }
+
+  function loadByFileReader(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('reader_img_fail'));
+        img.src = reader.result;
+      };
+      reader.onerror = () => reject(new Error('reader_fail'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function decodeImage(file) {
+    if (typeof createImageBitmap === 'function') {
+      try {
+        const bmp = await createImageBitmap(file);
+        return { source: bmp, width: bmp.width, height: bmp.height, close: () => bmp.close && bmp.close() };
+      } catch {}
+    }
+    try {
+      const img = await loadByObjectUrl(file);
+      return { source: img, width: img.naturalWidth || img.width, height: img.naturalHeight || img.height, close: () => {} };
+    } catch {}
+    const img = await loadByFileReader(file);
+    return { source: img, width: img.naturalWidth || img.width, height: img.naturalHeight || img.height, close: () => {} };
+  }
+
+  async function compressFile(file) {
+    const cfg = MODES[currentMode];
+    const decoded = await decodeImage(file);
+    let w = decoded.width;
+    let h = decoded.height;
+
+    if (w > cfg.maxSide || h > cfg.maxSide) {
+      if (w >= h) {
+        h = Math.round(h * (cfg.maxSide / w));
+        w = cfg.maxSide;
+      } else {
+        w = Math.round(w * (cfg.maxSide / h));
+        h = cfg.maxSide;
+      }
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+
+    if ('filter' in ctx) {
+      if (cfg.bw) ctx.filter = `grayscale(1) contrast(${cfg.contrast})`;
+      else if (cfg.contrast !== 1) ctx.filter = `contrast(${cfg.contrast})`;
+    }
+    ctx.drawImage(decoded.source, 0, 0, w, h);
+    decoded.close();
+
+    let q = cfg.quality;
+    let dataUrl = canvas.toDataURL('image/jpeg', q);
+    let byteSize = dataUrlByteSize(dataUrl);
+
+    while (byteSize > cfg.softCap && q > 0.30) {
+      q = Math.max(0.28, q - 0.07);
+      dataUrl = canvas.toDataURL('image/jpeg', q);
+      byteSize = dataUrlByteSize(dataUrl);
+    }
+
+    const id = Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+    const baseName = (file.name || 'photo').replace(/\.[^.]+$/, '');
+    return {
+      id,
+      name: `${baseName}_min.jpg`,
+      origSize: file.size || byteSize,
+      compressedSize: byteSize,
+      width: w,
+      height: h,
+      createdAt: Date.now(),
+      dataUrl
+    };
+  }
+
+  async function handleFiles(fileList) {
+    const files = Array.from(fileList || []).filter(f => !f.type || f.type.startsWith('image/'));
+    if (files.length === 0) return;
+    busyBar.classList.add('show');
+    let added = 0;
+    let lastErr = '';
+    for (let i = 0; i < files.length; i++) {
+      busyBar.textContent = `⏳ ${i + 1} / ${files.length}장 최소 용량으로 압축 중…`;
+      try {
+        const obj = await compressFile(files[i]);
+        await dbPut(obj);
+        selectedIds.add(obj.id);
+        added++;
+      } catch (err) {
+        lastErr = (err && err.message) ? err.message : 'unknown';
+      }
+    }
+    busyBar.classList.remove('show');
+    await refresh();
+    if (added > 0) showToast(`${added}장 최소 용량으로 저장 완료!`);
+    else showToast(`오류: ${lastErr}`);
+  }
+
+  camInput.addEventListener('change', (e) => {
+    handleFiles(e.target.files);
+    e.target.value = '';
+  });
+  libInput.addEventListener('change', (e) => {
+    handleFiles(e.target.files);
+    e.target.value = '';
+  });
+
+  toggleAllBtn.addEventListener('click', () => {
+    if (items.length === 0) return;
+    const allSelected = items.every(it => selectedIds.has(it.id));
+    if (allSelected) selectedIds.clear();
+    else items.forEach(it => selectedIds.add(it.id));
+    render();
+  });
+
+  clearAllBtn.addEventListener('click', () => {
+    if (items.length === 0) return;
+    confirmClear.classList.add('show');
+  });
+  cancelClearBtn.addEventListener('click', () => {
+    confirmClear.classList.remove('show');
+  });
+  doClearBtn.addEventListener('click', async () => {
+    await dbClear();
+    selectedIds.clear();
+    confirmClear.classList.remove('show');
+    await refresh();
+    showToast('보관함을 비웠어요.');
+  });
+
+  shareBtn.addEventListener('click', async () => {
+    const selectedItems = items.filter(it => selectedIds.has(it.id));
+    if (selectedItems.length === 0) return;
+
+    const files = selectedItems.map(it => new File([dataUrlToBlob(it.dataUrl)], it.name, { type: 'image/jpeg' }));
+
+    if (navigator.canShare && navigator.canShare({ files })) {
+      try {
+        await navigator.share({
+          files,
+          title: `압축된 사진 ${files.length}장`
+        });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+
+    for (const it of selectedItems) {
+      const a = document.createElement('a');
+      a.href = it.dataUrl;
+      a.download = it.name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      await new Promise(r => setTimeout(r, 250));
+    }
+    showToast(`${selectedItems.length}장을 내보냈어요. 카톡을 선택해 보내세요!`);
+  });
+
+  updateModeUI();
+  refresh();
+})();
+</script>
+<script>
+/* ── PWA: 홈 화면 설치 + 오프라인 캐시 ───────────────────────────── */
+(() => {
+  const bar = document.getElementById('installBar');
+  const btn = document.getElementById('installBtn');
+  const note = document.getElementById('installNote');
+
+  const isStandalone =
+    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+    window.navigator.standalone === true;
+
+  let deferredPrompt = null;
+
+  function hideBar() {
+    if (bar) bar.hidden = true;
+  }
+
+  if (bar) {
+    if (isStandalone) {
+      hideBar();
+    } else {
+      // 설치 프롬프트를 바로 못 받는 환경에서도 안내는 보여준다.
+      bar.hidden = false;
+      if (note) note.hidden = false;
+      if (btn) btn.disabled = true;
+      if (btn) btn.textContent = '📲 브라우저 메뉴에서 앱 설치';
+    }
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (!bar) return;
+    bar.hidden = false;
+    if (note) note.hidden = true;
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '📲 홈 화면에 앱 설치';
+    }
+  });
+
+  if (btn) {
+    btn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      btn.disabled = true;
+      try {
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+      } catch (_) {}
+      deferredPrompt = null;
+      hideBar();
+    });
+  }
+
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    hideBar();
+  });
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
