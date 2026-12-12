@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Threads 인증 콜백</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 0; padding: 24px; background: #f7f7f7; color: #111; }
+  .card { background: #fff; border-radius: 12px; padding: 20px; max-width: 720px; margin: 0 auto; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  h1 { font-size: 18px; margin: 0 0 12px; }
+  code { word-break: break-all; background: #f0f0f0; padding: 6px 8px; border-radius: 6px; display: block; margin: 6px 0 14px; font-size: 13px; }
+  p { margin: 6px 0; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1 id="title">Threads 인증 콜백</h1>
+  <div id="out"></div>
+</div>
+<script>
+(function () {
+  var p = new URLSearchParams(window.location.search);
+  var out = document.getElementById('out');
+  var title = document.getElementById('title');
+  function row(label, value) {
+    var p1 = document.createElement('p');
+    p1.textContent = label;
+    var c = document.createElement('code');
+    c.textContent = value;
+    out.appendChild(p1);
+    out.appendChild(c);
+  }
+  if (p.get('code')) {
+    title.textContent = '인증 코드를 받았습니다';
+    row('code', p.get('code'));
+    if (p.get('state')) row('state', p.get('state'));
+    var note = document.createElement('p');
+    note.textContent = '이 창의 주소(code=...)에 있는 값을 그대로 복사하면 됩니다. 코드는 1시간 안에 한 번만 쓸 수 있습니다.';
+    out.appendChild(note);
+  } else if (p.get('error')) {
+    title.textContent = '인증이 취소되었거나 실패했습니다';
+    row('error', p.get('error'));
+    if (p.get('error_description')) row('error_description', p.get('error_description'));
+  } else {
+    title.textContent = 'Threads 인증 콜백';
+    var p2 = document.createElement('p');
+    p2.textContent = 'code 파라미터가 없습니다. Threads 인증 창을 통해 다시 열어 주세요.';
+    out.appendChild(p2);
+  }
+})();
+</script>
+</body>
+</html>
