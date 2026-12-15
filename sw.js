@@ -1,6 +1,6 @@
 /* 한입 사진 압축기 — 오프라인 실행용 서비스 워커
    네트워크 우선(항상 최신), 실패하면 캐시로 응답한다. */
-const CACHE = 'photo-press-v2';
+const CACHE = 'photo-press-v3';
 const ASSETS = [
   './',
   './index.html',
