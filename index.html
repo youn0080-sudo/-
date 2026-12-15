@@ -1980,7 +1980,10 @@
         const sd = sctx.getImageData(0, 0, sw, sh).data;
         const buf = warpRGBA(sd, sw, sh, quad, outW, outH);
         if (buf) {
-          img = new ImageData(outW, outH);
+          const tmp = document.createElement('canvas');
+          tmp.width = outW;
+          tmp.height = outH;
+          img = tmp.getContext('2d').createImageData(outW, outH);
           img.data.set(buf);
         }
       } catch (e) { img = null; }
