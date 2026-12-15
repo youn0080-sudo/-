@@ -1421,10 +1421,6 @@
   function evaluateComponent(comp, w, h, grad, gTh) {
     if (comp.areaFrac < 0.05 || comp.areaFrac > 0.985) return null;
     const { label, id } = comp;
-    const colTop = new Int32Array(w).fill(h);
-    const colBot = new Int32Array(w).fill(-1);
-    const rowL = new Int32Array(h).fill(w);
-    const rowR = new Int32Array(h).fill(-1);
     let minX = w, maxX = -1, minY = h, maxY = -1;
     let tl = -1, tr = -1, br = -1, bl = -1;
     let vTL = Infinity, vBR = -Infinity, vTR = -Infinity, vBL = Infinity;
@@ -1432,10 +1428,6 @@
       const row = y * w;
       for (let x = 0; x < w; x++) {
         if (label[row + x] !== id) continue;
-        if (y < colTop[x]) colTop[x] = y;
-        if (y > colBot[x]) colBot[x] = y;
-        if (x < rowL[y]) rowL[y] = x;
-        if (x > rowR[y]) rowR[y] = x;
         if (x < minX) minX = x;
         if (x > maxX) maxX = x;
         if (y < minY) minY = y;
@@ -1448,46 +1440,70 @@
       }
     }
     if (minX > maxX || minY > maxY) return null;
+    if (tl < 0 || tr < 0 || br < 0 || bl < 0) return null;
     const bw = maxX - minX + 1;
     const bh = maxY - minY + 1;
     const fill = comp.area / (bw * bh);
+    const P = (idx) => ({ x: idx % w, y: Math.floor(idx / w) });
+    const seed = [P(tl), P(tr), P(br), P(bl)];
 
-    const minH = Math.max(6, bh * 0.18);
-    const minW = Math.max(6, bw * 0.18);
-    const topX = [], topY = [], botX = [], botY = [], lX = [], lY = [], rX = [], rY = [];
-    for (let x = minX; x <= maxX; x++) {
-      if (colBot[x] < 0) continue;
-      if (colBot[x] - colTop[x] < minH) continue;
-      topX.push(x); topY.push(colTop[x]);
-      botX.push(x); botY.push(colBot[x]);
+    // 경계 픽셀 모으기 — 회전이 심해도 각 변 근처 점만 골라 다시 맞출 수 있다
+    const bx = [], by = [];
+    for (let y = 1; y < h - 1; y++) {
+      const row = y * w;
+      for (let x = 1; x < w - 1; x++) {
+        if (label[row + x] !== id) continue;
+        if (label[row + x - 1] === id && label[row + x + 1] === id &&
+            label[row - w + x] === id && label[row + w + x] === id) continue;
+        bx.push(x); by.push(y);
+      }
     }
-    for (let y = minY; y <= maxY; y++) {
-      if (rowR[y] < 0) continue;
-      if (rowR[y] - rowL[y] < minW) continue;
-      lX.push(rowL[y]); lY.push(y);
-      rX.push(rowR[y]); rY.push(y);
-    }
-    if (topX.length < 8 || lX.length < 8) return null;
+    if (bx.length < 32) return null;
 
-    const lineTop = refineLine(Float64Array.from(topX), Float64Array.from(topY));
-    const lineBot = refineLine(Float64Array.from(botX), Float64Array.from(botY));
-    const lineL = refineLine(Float64Array.from(lX), Float64Array.from(lY));
-    const lineR = refineLine(Float64Array.from(rX), Float64Array.from(rY));
-
+    // 극점 4개를 씨앗으로 삼아 각 변을 반복해서 다시 맞춘다
     let quad = null;
-    if (lineTop && lineBot && lineL && lineR) {
-      const pTL = lineIntersect(lineTop, lineL);
-      const pTR = lineIntersect(lineTop, lineR);
-      const pBR = lineIntersect(lineBot, lineR);
-      const pBL = lineIntersect(lineBot, lineL);
-      if (pTL && pTR && pBR && pBL) quad = [pTL, pTR, pBR, pBL];
+    let cur = seed;
+    for (let iter = 0; iter < 3; iter++) {
+      const lines = [];
+      let ok = true;
+      for (let s = 0; s < 4; s++) {
+        const a = cur[s], b = cur[(s + 1) % 4];
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const len2 = dx * dx + dy * dy;
+        const len = Math.sqrt(len2) || 1;
+        const nx = -dy / len, ny = dx / len;
+        const band = iter === 0
+          ? Math.max(3, len * 0.035)
+          : Math.max(1.5, len * 0.012);
+        const px = [], py = [];
+        for (let k = 0; k < bx.length; k++) {
+          const qx = bx[k], qy = by[k];
+          const d = Math.abs((qx - a.x) * nx + (qy - a.y) * ny);
+          if (d > band) continue;
+          const t = ((qx - a.x) * dx + (qy - a.y) * dy) / len2;
+          if (t < 0.06 || t > 0.94) continue;
+          px.push(qx); py.push(qy);
+        }
+        if (px.length < 8) { ok = false; break; }
+        const line = refineLine(Float64Array.from(px), Float64Array.from(py));
+        if (!line) { ok = false; break; }
+        lines.push(line);
+      }
+      if (!ok) break;
+      const pTL = lineIntersect(lines[0], lines[3]);
+      const pTR = lineIntersect(lines[0], lines[1]);
+      const pBR = lineIntersect(lines[1], lines[2]);
+      const pBL = lineIntersect(lines[2], lines[3]);
+      if (!pTL || !pTR || !pBR || !pBL) break;
+      const next = [pTL, pTR, pBR, pBL];
+      if (!quadGeometryOk(next, w, h)) break;
+      quad = next;
+      cur = next;
     }
     if (!quad) {
-      const P = (idx) => ({ x: idx % w, y: Math.floor(idx / w) });
-      if (tl < 0 || tr < 0 || br < 0 || bl < 0) return null;
-      quad = [P(tl), P(tr), P(br), P(bl)];
+      if (!quadGeometryOk(seed, w, h)) return null;
+      quad = seed;
     }
-    if (!quadGeometryOk(quad, w, h)) return null;
 
     const support = edgeSupport(quad, grad, w, h, gTh);
     const score = support * 0.75 + Math.min(1, fill) * 0.15 + Math.min(1, comp.areaFrac) * 0.10;
@@ -1583,8 +1599,9 @@
         let r = null;
         try { r = evaluateComponent(arr[i], dw, dh, grad, supportTh); } catch (e) { r = null; }
         if (!r) continue;
-        // 둘러싸인 영역 방식은 경계가 곧 테두리라 신뢰도가 과대평가되므로 살짝 낮춘다
-        if (gi === 2) r.score *= 0.95;
+        // 경계로 둘러싸인 영역은 문서 테두리 자체라서 더 믿는다.
+        // (밝기 방식은 그림자 경계를 테두리로 착각할 수 있다)
+        if (gi === 2) r.score = Math.min(1, r.score + 0.05);
         if (!best || r.score > best.score) best = r;
       }
     }
@@ -2196,7 +2213,7 @@
       try { det = detectDoc(work); } catch (e) { det = null; }
       if (det && det.ok) {
         const minSupport = cfg.strictWarp ? 0.58 : 0.46;
-        docLike = det.support >= minSupport && det.areaFrac <= 0.96;
+        docLike = det.support >= minSupport && det.areaFrac <= 0.985;
         if (docLike && det.areaFrac <= 0.93 && !quadNearFrame(det.quad, ww, wh, 0.05)) {
           quad = det.quad;
         }
