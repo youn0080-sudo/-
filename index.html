@@ -1753,7 +1753,7 @@
      그림자 경계처럼 밝기가 갑자기 꺾이는 곳에서 평균을 쓰면 종이 쪽에 검은 테두리(할로)가
      생기지만, 백분위(밝은 쪽)를 쓰면 어두운 쪽이 밝게 클리핑돼 종이가 그대로 흰색이 된다. */
   function paperLightMap(gray, w, h) {
-    const B = Math.max(6, Math.round(Math.min(w, h) / 28));
+    const B = Math.max(6, Math.round(Math.min(w, h) / 40));
     const gw = Math.ceil(w / B);
     const gh = Math.ceil(h / B);
     const map = new Float32Array(gw * gh);
@@ -1876,8 +1876,38 @@
     return out;
   }
 
-  function grayToCanvas(gray, w, h) {
-    const c = document.createElement('canvas');
+  /* 가장자리에 붙은 검은 테두리(종이 끝 그늘)를 잘라낸다 — 스캔본처럼 깔끔하게 */
+  function trimDarkBorder(bin, w, h) {
+    const maxTrim = Math.max(2, Math.round(Math.min(w, h) * 0.015));
+    let top = 0, bottom = h - 1, left = 0, right = w - 1;
+    const darkRow = (y) => {
+      let c = 0;
+      const base = y * w;
+      for (let x = 0; x < w; x++) if (bin[base + x] < 100) c++;
+      return c > w * 0.7;
+    };
+    while (top < maxTrim && darkRow(top)) top++;
+    while (h - 1 - bottom < maxTrim && darkRow(bottom)) bottom--;
+    const darkCol = (x) => {
+      let c = 0;
+      const n = bottom - top + 1;
+      for (let y = top; y <= bottom; y++) if (bin[y * w + x] < 100) c++;
+      return c > n * 0.6;
+    };
+    while (left < maxTrim && darkCol(left)) left++;
+    while (w - 1 - right < maxTrim && darkCol(right)) right--;
+    if (top === 0 && bottom === h - 1 && left === 0 && right === w - 1) return { bin, w, h };
+    const nw = right - left + 1;
+    const nh = bottom - top + 1;
+    if (nw < 32 || nh < 32) return { bin, w, h };
+    const out = new Uint8Array(nw * nh);
+    for (let y = 0; y < nh; y++) {
+      out.set(bin.subarray((y + top) * w + left, (y + top) * w + left + nw), y * nw);
+    }
+    return { bin: out, w: nw, h: nh };
+  }
+
+  function grayToCanvas(gray, w, h) {    const c = document.createElement('canvas');
     c.width = w;
     c.height = h;
     const ctx = c.getContext('2d');
@@ -1902,7 +1932,7 @@
   /* 원본 캔버스(+선택적 4점) → 최종 캔버스 */
   function renderPipeline(srcCanvas, quad, cfg) {
     const sw = srcCanvas.width, sh = srcCanvas.height;
-    if (quad) quad = insetQuad(quad, 0.006);
+    if (quad) quad = insetQuad(quad, 0.010);
     let outW, outH;
     if (quad) {
       const wTop = Math.hypot(quad[1].x - quad[0].x, quad[1].y - quad[0].y);
@@ -1935,7 +1965,13 @@
         outH = f.h;
         gray = scaleToGray(srcCanvas, outW, outH);
       }
-      return { canvas: grayToCanvas(scanCorrect(gray, outW, outH), outW, outH), width: outW, height: outH, warped: !!quad };
+      const trimmed = trimDarkBorder(scanCorrect(gray, outW, outH), outW, outH);
+      return {
+        canvas: grayToCanvas(trimmed.bin, trimmed.w, trimmed.h),
+        width: trimmed.w,
+        height: trimmed.h,
+        warped: !!quad
+      };
     }
 
     let img = null;
