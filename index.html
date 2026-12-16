@@ -857,6 +857,90 @@
     border-color: transparent;
   }
   .editor-btn:disabled { opacity: 0.55; }
+
+  /* ── 펴기 구간 직접 지정 편집기 (개선판) ─────────── */
+  body.editor-open { overflow: hidden; }
+  .editor { z-index: 70; }
+  .editor-head { align-items: flex-start; margin-bottom: 8px; }
+  .editor-title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .editor-title b { font-size: 15px; font-weight: 900; letter-spacing: -0.02em; }
+  .editor-title span { font-size: 11.5px; font-weight: 600; color: #a1a1aa; line-height: 1.3; }
+  .editor-x { width: 38px; height: 38px; padding: 0; font-size: 15px; line-height: 1; flex: 0 0 auto; }
+  .editor-stage { touch-action: none; overscroll-behavior: contain; border: 1px solid #2a2e31; }
+  .editor-stage canvas { touch-action: none; cursor: grab; }
+  .editor-stage canvas.dragging { cursor: grabbing; }
+  .editor-tools { display: flex; gap: 6px; margin-top: 8px; }
+  .editor-tool {
+    flex: 1;
+    border: 1px solid #3f3f46;
+    background: rgba(255,255,255,0.06);
+    color: #d4d4d8;
+    border-radius: 10px;
+    padding: 9px 6px;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .editor-tool:active { background: rgba(255,255,255,0.14); }
+  .editor-tool:disabled { opacity: 0.5; }
+  .editor-actions { gap: 8px; margin-top: 8px; }
+  .editor-btn { padding: 14px 8px; font-size: 13.5px; }
+  .editor-btn.primary {
+    flex: 1.35;
+    padding: 16px 10px;
+    font-size: 15.5px;
+    font-weight: 900;
+    border-radius: 14px;
+  }
+  .editor-hint { margin: 7px 0 0; line-height: 1.35; }
+  .editor-hint b { color: #fde047; }
+  .editor-conf {
+    display: block;
+    margin-top: 5px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: #5eead4;
+  }
+
+  /* 연속 촬영: 펴기 구간 다시 잡기 버튼을 가장 눈에 띄게 */
+  .shot-tool.corner-primary {
+    flex: 1.8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 0;
+    background: #14b8a6;
+    color: #042f2e;
+    border-radius: 14px;
+    padding: 14px 10px;
+    font-family: inherit;
+    font-size: 14.5px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .shot-tool.corner-primary:active { transform: scale(0.99); }
+
+  /* 한 장 찍어 구간 맞추기 버튼 */
+  .capture-grid .capture-btn.wide { grid-column: 1 / -1; }
+  .capture-btn.wide { flex-direction: row; gap: 9px; padding: 13px 14px; font-size: 14.5px; }
+  .capture-btn.wide span.sub { font-size: 11.5px; }
+
+  /* 보관함 상세: 펴기 구간 다시 잡기가 가장 먼저 보이게 */
+  .modal-actions .primary-wide {
+    grid-column: 1 / -1;
+    order: -1;
+    background: #14b8a6;
+    color: #042f2e;
+    border-color: transparent;
+    font-size: 15px;
+    font-weight: 900;
+    padding: 15px 10px;
+  }
+
+  .toast { z-index: 90; }
   .install-bar {
     display: flex;
     flex-direction: column;
@@ -915,10 +999,15 @@
       <span>🖼️ 보관함에서 넣기</span>
       <span class="sub">수십 장도 한꺼번에 압축</span>
     </label>
+    <label class="capture-btn wide" for="singleInput">
+      <span>🎯 한 장 찍고 구간 맞추기</span>
+      <span class="sub">찍은 뒤 모서리를 직접 맞춰 펴요</span>
+    </label>
   </div>
   <p class="capture-note">문서를 찍으면 <b>테두리를 자동으로 인식</b>해 반듯하게 펴고, 그림자·명암을 지워 흑백 서류로 만들어요</p>
 
   <input type="file" id="camInput" class="ghost-input" accept="image/*" capture="environment">
+  <input type="file" id="singleInput" class="ghost-input" accept="image/*" capture="environment">
   <input type="file" id="libInput" class="ghost-input" accept="image/*" multiple>
 
   <div class="controls-card">
@@ -993,8 +1082,8 @@
 
   <div class="shot-actions">
     <div class="shot-tools">
-      <button type="button" class="shot-tool" id="shotRotateBtn">↻ 90° 돌리기</button>
-      <button type="button" class="shot-tool" id="shotCornerBtn">✂️ 모서리 다시</button>
+      <button type="button" class="shot-tool" id="shotRotateBtn" style="flex:0 0 34%">↻ 90°</button>
+      <button type="button" class="shot-tool corner-primary" id="shotCornerBtn">✂️ 펴기 구간 다시 잡기</button>
     </div>
     <label class="shot-next" for="camInput">📸 다음 장 찍기</label>
     <button type="button" class="shot-home" id="shotHomeBtn">
@@ -1013,27 +1102,35 @@
     <img id="modalImg" alt="압축된 사진 미리보기">
   </div>
   <div class="modal-actions">
+    <button type="button" id="modalCornerBtn" class="primary-wide">✂️ 펴기 구간 다시 잡기</button>
     <button type="button" id="modalRotateBtn">↻ 90° 돌리기</button>
-    <button type="button" id="modalCornerBtn">✂️ 모서리 다시 잡기</button>
     <a id="modalDownloadLink" download="compressed.jpg">이 사진만 따로 저장·공유</a>
   </div>
 </div>
 
-<!-- 모서리 4개를 손가락으로 끌어 다시 펴는 화면 -->
-<div class="editor" id="cornerEditor" aria-hidden="true" role="dialog" aria-modal="true" aria-label="모서리 다시 잡기">
+<!-- 펴기 구간(4모서리)을 직접 지정하는 화면 -->
+<div class="editor" id="cornerEditor" aria-hidden="true" role="dialog" aria-modal="true" aria-label="펴기 구간 맞추기">
  <div class="editor-inner">
   <div class="editor-head">
-    <span>모서리 4개를 문서 끝에 맞춰 주세요</span>
-    <button type="button" class="editor-x" id="editorCancelBtn">취소</button>
+    <div class="editor-title">
+      <b>✂️ 펴기 구간 맞추기</b>
+      <span>노란 동그라미를 문서 모서리에 맞춰 주세요</span>
+    </div>
+    <button type="button" class="editor-x" id="editorCancelBtn" aria-label="닫기">✕</button>
   </div>
   <div class="editor-stage" id="editorStage">
     <canvas id="editorCanvas"></canvas>
   </div>
-  <p class="editor-hint">노란 점을 끌어 옮기면 그 안쪽만 서류로 펴요</p>
+  <p class="editor-hint" id="editorHint">끌면 손가락 위에 <b>돋보기</b>가 떠요 · 맞으면 <b>✓ 이대로 펴기</b></p>
+  <span class="editor-conf" id="editorConf"></span>
+  <div class="editor-tools">
+    <button type="button" class="editor-tool" id="editorRotateBtn">↺ 90°</button>
+    <button type="button" class="editor-tool" id="editorAutoBtn">🔍 자동 다시 찾기</button>
+    <button type="button" class="editor-tool" id="editorFullBtn">🖼️ 전체</button>
+  </div>
   <div class="editor-actions">
-    <button type="button" class="editor-btn" id="editorRotateBtn">↺ 90°</button>
-    <button type="button" class="editor-btn" id="editorAutoBtn">자동 다시</button>
-    <button type="button" class="editor-btn primary" id="editorApplyBtn">이대로 펴기</button>
+    <button type="button" class="editor-btn" id="editorNoCropBtn">자르지 않고 그대로</button>
+    <button type="button" class="editor-btn primary" id="editorApplyBtn">✓ 이대로 펴기</button>
   </div>
  </div>
 </div>
@@ -1095,6 +1192,7 @@
   let previewItemId = null;
 
   const camInput = document.getElementById('camInput');
+  const singleInput = document.getElementById('singleInput');
   const libInput = document.getElementById('libInput');
   const modeSeg = document.getElementById('modeSeg');
   const modeHint = document.getElementById('modeHint');
@@ -1136,7 +1234,10 @@
   const editorCancelBtn = document.getElementById('editorCancelBtn');
   const editorRotateBtn = document.getElementById('editorRotateBtn');
   const editorAutoBtn = document.getElementById('editorAutoBtn');
+  const editorFullBtn = document.getElementById('editorFullBtn');
   const editorApplyBtn = document.getElementById('editorApplyBtn');
+  const editorNoCropBtn = document.getElementById('editorNoCropBtn');
+  const editorConf = document.getElementById('editorConf');
 
   // 연속 촬영 세션 상태
   const session = { active: false, count: 0, pending: 0, last: null };
@@ -1360,6 +1461,71 @@
     const area = Math.abs(shoelace(q));
     if (area / (w * h) < 0.07) return false;
     return true;
+  }
+
+  /* 펴서 나올 종이의 가로:세로가 상식적인지 — 엉뚱하게 찌그러지는 것을 막는다 */
+  function quadAspectOk(q, lo, hi) {
+    const d = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
+    const W = Math.max(d(q[0], q[1]), d(q[3], q[2]));
+    const H = Math.max(d(q[0], q[3]), d(q[1], q[2]));
+    if (!(W > 1) || !(H > 1)) return false;
+    const r = W / H;
+    return r >= (lo == null ? 0.2 : lo) && r <= (hi == null ? 5.5 : hi);
+  }
+
+  /* 변마다 따로 본 경계 지지율 — 네 변이 모두 받쳐지는지 확인하려고 */
+  function sideSupports(q, grad, w, h, gTh) {
+    const out = [0, 0, 0, 0];
+    for (let s = 0; s < 4; s++) {
+      const a = q[s], b = q[(s + 1) % 4];
+      let total = 0, hit = 0;
+      for (let k = 1; k <= 48; k++) {
+        const t = k / 49;
+        const x = a.x + (b.x - a.x) * t;
+        const y = a.y + (b.y - a.y) * t;
+        if (x < 1 || y < 1 || x > w - 2 || y > h - 2) continue;
+        const xi = Math.round(x), yi = Math.round(y);
+        let m = 0;
+        for (let dy = -1; dy <= 1; dy++) {
+          const yy = yi + dy;
+          if (yy < 0 || yy >= h) continue;
+          for (let dx = -1; dx <= 1; dx++) {
+            const xx = xi + dx;
+            if (xx < 0 || xx >= w) continue;
+            const g = grad[yy * w + xx];
+            if (g > m) m = g;
+          }
+        }
+        total++;
+        if (m >= gTh) hit++;
+      }
+      out[s] = total ? hit / total : 0;
+    }
+    return out;
+  }
+
+  /* 안전한 여백 사각형 — 자동 인식이 애매할 때 미리 잡아두는 구간 */
+  function safeQuad(w, h, frac) {
+    const k = (frac == null) ? 0.03 : frac;
+    const x0 = Math.round(w * k), y0 = Math.round(h * k);
+    const x1 = Math.round(w * (1 - k)), y1 = Math.round(h * (1 - k));
+    return [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
+  }
+
+  /* 사용자가 끈 구간이 펼 수 있는 모양인지 (볼록·공간·면적) */
+  function quadUserOk(q, w, h) {
+    const area = Math.abs(shoelace(q)) / (w * h);
+    if (!(area >= 0.02)) return false;
+    let sign = 0;
+    for (let i = 0; i < 4; i++) {
+      const a = q[i], b = q[(i + 1) % 4], c = q[(i + 2) % 4];
+      const cross = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
+      if (Math.abs(cross) < 1e-6) return false;
+      const s = cross > 0 ? 1 : -1;
+      if (sign === 0) sign = s;
+      else if (s !== sign) return false;
+    }
+    return quadAspectOk(q, 0.1, 8);
   }
 
   function edgeSupport(q, grad, w, h, gTh) {
@@ -1608,10 +1774,26 @@
     if (!best) return null;
     const inv = 1 / s;
     const quad = best.quad.map(p => ({ x: p.x * inv, y: p.y * inv }));
+    const sides = sideSupports(best.quad, grad, dw, dh, supportTh);
+    const minSide = Math.min(sides[0], sides[1], sides[2], sides[3]);
+    const meanSide = (sides[0] + sides[1] + sides[2] + sides[3]) / 4;
+    /* 자동으로 잘라도 되는지는 보수적으로 본다.
+       네 변이 모두 경계로 받쳐지고, 비율·면적이 상식적일 때만 true.
+       (애매하면 자르지 않고 원본 프레임을 유지해 찌그러짐을 막는다) */
+    const strict =
+      best.support >= 0.62 &&
+      minSide >= 0.34 &&
+      meanSide >= 0.55 &&
+      best.areaFrac >= 0.14 &&
+      best.areaFrac <= 0.965 &&
+      quadAspectOk(quad);
     return {
       ok: best.support >= 0.34,
+      strict,
       quad,
       support: best.support,
+      minSide,
+      meanSide,
       areaFrac: best.areaFrac,
       score: best.score
     };
@@ -2163,7 +2345,7 @@
     return { source: img, width: img.naturalWidth || img.width, height: img.naturalHeight || img.height, close: () => {} };
   }
 
-  function cacheSource(id, work, ww, quad, cfg, name, origSize) {
+  function cacheSource(id, work, ww, quad, cfg, name, origSize, extra) {
     try {
       const f = fitDims(ww, work.height, 1600);
       const thumb = document.createElement('canvas');
@@ -2174,10 +2356,16 @@
       tctx.fillRect(0, 0, f.w, f.h);
       tctx.drawImage(work, 0, 0, f.w, f.h);
       const k = f.w / ww;
+      const sc = (q) => q ? q.map(p => ({ x: p.x * k, y: p.y * k })) : null;
+      const det = extra && extra.det ? extra.det : null;
       srcCache.set(id, {
         canvas: thumb,
         k,
-        quad: quad ? quad.map(p => ({ x: p.x * k, y: p.y * k })) : null,
+        quad: sc(quad),
+        autoQuad: det ? sc(det.quad) : null,
+        conf: det ? det.support : 0,
+        strict: !!(det && det.strict),
+        docLike: extra ? !!extra.docLike : true,
         mode: cfg,
         name,
         origSize
@@ -2207,14 +2395,16 @@
     decoded.close();
 
     let quad = null;
+    let det = null;
     let docLike = !autoWarp;   // 자동 펴기를 끈 경우엔 사용자가 고른 모드를 그대로 따른다
     if (autoWarp) {
-      let det = null;
       try { det = detectDoc(work); } catch (e) { det = null; }
       if (det && det.ok) {
-        const minSupport = cfg.strictWarp ? 0.58 : 0.46;
+        const minSupport = cfg.strictWarp ? 0.52 : 0.44;
         docLike = det.support >= minSupport && det.areaFrac <= 0.985;
-        if (docLike && det.areaFrac <= 0.93 && !quadNearFrame(det.quad, ww, wh, 0.05)) {
+        // 확실할 때만 자동으로 자른다. 애매하면 원본 프레임 그대로 두고
+        // 사용자가 ‘펴기 구간 다시 잡기’에서 직접 맞춘다.
+        if (det.strict && !quadNearFrame(det.quad, ww, wh, 0.05)) {
           quad = det.quad;
         }
       }
@@ -2246,7 +2436,7 @@
       colorFallback: colorFallback,
       dataUrl: enc.dataUrl
     };
-    cacheSource(id, work, ww, quad, currentMode, item.name, item.origSize);
+    cacheSource(id, work, ww, quad, currentMode, item.name, item.origSize, { det, docLike });
     return item;
   }
 
@@ -2585,6 +2775,8 @@
   async function handleFiles(fileList) {
     const files = Array.from(fileList || []).filter(f => !f.type || f.type.startsWith('image/'));
     if (files.length === 0) return;
+    // 한 장만 골랐으면 바로 펴기 구간 지정 화면으로
+    if (files.length === 1) { processSingleWithEditor(files[0]); return; }
     busyBar.classList.add('show');
     let added = 0;
     let fallback = 0;
@@ -2616,6 +2808,32 @@
     const files = Array.from(e.target.files || []);
     e.target.value = '';
     handleFiles(files);
+  });
+
+  /* 사진 한 장: 담은 뒤 곳바로 펴기 구간을 직접 잡는 화면을 연다 */
+  async function processSingleWithEditor(file) {
+    busyBar.classList.add('show');
+    busyBar.textContent = '⏳ 테두리를 찾는 중…';
+    let obj = null;
+    try {
+      obj = await processFile(file);
+      await dbPut(obj);
+      selectedIds.add(obj.id);
+      await refresh();
+    } catch (err) {
+      busyBar.classList.remove('show');
+      showToast('사진 저장 실패: ' + ((err && err.message) || '알 수 없는 오류'));
+      return;
+    }
+    busyBar.classList.remove('show');
+    openCornerEditor(obj.id);
+  }
+
+  singleInput.addEventListener('change', (e) => {
+    const file = (e.target.files && e.target.files[0]) || null;
+    e.target.value = '';
+    if (!file) return;
+    processSingleWithEditor(file);
   });
 
   toggleAllBtn.addEventListener('click', () => {
@@ -2673,25 +2891,52 @@
   });
 
   /* ══════════════════════════════════════════════════
-     모서리 다시 잡기 편집기
+     펴기 구간(4모서리) 직접 지정 편집기
   ══════════════════════════════════════════════════ */
 
-  const editorState = { open: false, entry: null, itemId: null, quad: [], drag: -1, fit: null };
+  const HIT_R = 42;     // 손가락 히트 반경(화면 px)
+  const GRAB_R = 130;   // 코너에서 조금 떨어져도 그 코너를 잡아 준다
+
+  const editorState = {
+    open: false, entry: null, itemId: null, quad: [],
+    drag: -1, fit: null, hover: null, busy: false, dirty: false, hadQuad: false
+  };
+
+  function setEditorBusy(busy, msg) {
+    editorState.busy = busy;
+    const btns = [editorApplyBtn, editorNoCropBtn, editorRotateBtn, editorAutoBtn, editorFullBtn];
+    for (let i = 0; i < btns.length; i++) if (btns[i]) btns[i].disabled = busy;
+    editorApplyBtn.textContent = busy ? (msg || '펴는 중…') : '✓ 이대로 펴기';
+    editorNoCropBtn.textContent = busy ? '…' : '자르지 않고 그대로';
+  }
 
   function openCornerEditor(id) {
     const entry = srcCache.get(id);
     if (!entry) {
-      showToast('모서리 조정은 사진을 찍은 직후에 할 수 있어요. (용량을 위해 원본은 저장하지 않아요)');
+      showToast('이 사진은 원본이 메모리에 남아 있지 않아 구간을 다시 잡을 수 없어요. 새로 찍으면 찍은 직후 바로 맞출 수 있어요.');
       return;
     }
+    const cw = entry.canvas.width, ch = entry.canvas.height;
+    const copy = (q) => q ? q.map(p => ({ x: p.x, y: p.y })) : null;
+    let q = copy(entry.quad);
+    if (!q && entry.autoQuad && entry.conf >= 0.45) q = copy(entry.autoQuad);
+    if (!q) q = safeQuad(cw, ch, 0.03);
+
     editorState.entry = entry;
     editorState.itemId = id;
-    const cw = entry.canvas.width, ch = entry.canvas.height;
-    editorState.quad = entry.quad
-      ? entry.quad.map(p => ({ x: p.x, y: p.y }))
-      : [{ x: 2, y: 2 }, { x: cw - 2, y: 2 }, { x: cw - 2, y: ch - 2 }, { x: 2, y: ch - 2 }];
+    editorState.quad = q;
+    editorState.hadQuad = !!entry.quad;
     editorState.drag = -1;
+    editorState.hover = null;
+    editorState.dirty = false;
     editorState.open = true;
+    editorApplyBtn.textContent = '✓ 이대로 펴기';
+    editorNoCropBtn.textContent = '자르지 않고 그대로';
+    setEditorBusy(false);
+    editorConf.textContent = entry.conf >= 0.45
+      ? `자동 인식 ${Math.round(entry.conf * 100)}%${entry.strict ? ' · 네 변 확인됨' : ' · 조금 어긋날 수 있어요'}`
+      : '자동 인식을 못 했어요 · 네 모서리를 직접 맞춰 주세요';
+    document.body.classList.add('editor-open');
     cornerEditor.classList.add('open');
     cornerEditor.setAttribute('aria-hidden', 'false');
     requestAnimationFrame(() => {
@@ -2703,8 +2948,12 @@
   function closeEditor() {
     editorState.open = false;
     editorState.drag = -1;
+    editorState.hover = null;
+    editorState.busy = false;
     cornerEditor.classList.remove('open');
     cornerEditor.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('editor-open');
+    editorCanvas.classList.remove('dragging');
   }
 
   function layoutEditor() {
@@ -2734,8 +2983,9 @@
     const ctx = editorCanvas.getContext('2d');
     ctx.setTransform(f.dpr, 0, 0, f.dpr, 0, 0);
     ctx.clearRect(0, 0, f.w, f.h);
-    ctx.fillStyle = '#16191b';
+    ctx.fillStyle = '#0e1112';
     ctx.fillRect(0, 0, f.w, f.h);
+    ctx.imageSmoothingEnabled = true;
     ctx.drawImage(e.canvas, f.ox, f.oy, e.canvas.width * f.scale, e.canvas.height * f.scale);
 
     const pts = editorState.quad.map(p => ({ x: p.x * f.scale + f.ox, y: p.y * f.scale + f.oy }));
@@ -2747,29 +2997,113 @@
     ctx.moveTo(pts[0].x, pts[0].y);
     for (let i = 1; i < 4; i++) ctx.lineTo(pts[i].x, pts[i].y);
     ctx.closePath();
-    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillStyle = 'rgba(0,0,0,0.58)';
     ctx.fill('evenodd');
     ctx.restore();
 
-    // 테두리
+    // 안쪽 살짝 물들임 + 테두리
     ctx.beginPath();
     ctx.moveTo(pts[0].x, pts[0].y);
     for (let i = 1; i < 4; i++) ctx.lineTo(pts[i].x, pts[i].y);
     ctx.closePath();
+    ctx.fillStyle = 'rgba(20, 184, 166, 0.10)';
+    ctx.fill();
     ctx.strokeStyle = '#facc15';
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // 손잡이
-    for (let i = 0; i < 4; i++) {
+    // 삼분할 가이드 (종이를 반듯하게 맞추기 쉽게)
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < 4; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.28)';
+    ctx.lineWidth = 1;
+    for (let i = 1; i <= 2; i++) {
+      const t = i / 3;
       ctx.beginPath();
-      ctx.arc(pts[i].x, pts[i].y, editorState.drag === i ? 15 : 12, 0, Math.PI * 2);
-      ctx.fillStyle = editorState.drag === i ? '#fde047' : '#facc15';
+      ctx.moveTo(pts[0].x + (pts[1].x - pts[0].x) * t, pts[0].y + (pts[1].y - pts[0].y) * t);
+      ctx.lineTo(pts[3].x + (pts[2].x - pts[3].x) * t, pts[3].y + (pts[2].y - pts[3].y) * t);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x + (pts[3].x - pts[0].x) * t, pts[0].y + (pts[3].y - pts[0].y) * t);
+      ctx.lineTo(pts[1].x + (pts[2].x - pts[1].x) * t, pts[1].y + (pts[2].y - pts[1].y) * t);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 손잡이 — 바깥 링은 손가락 히트 영역을 보여 준다
+    for (let i = 0; i < 4; i++) {
+      const active = editorState.drag === i;
+      ctx.beginPath();
+      ctx.arc(pts[i].x, pts[i].y, HIT_R * 0.62, 0, Math.PI * 2);
+      ctx.fillStyle = active ? 'rgba(250, 204, 21, 0.22)' : 'rgba(250, 204, 21, 0.10)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(pts[i].x, pts[i].y, active ? 13 : 11, 0, Math.PI * 2);
+      ctx.fillStyle = active ? '#fde047' : '#facc15';
       ctx.fill();
       ctx.lineWidth = 2;
       ctx.strokeStyle = 'rgba(0,0,0,0.55)';
       ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(pts[i].x, pts[i].y, active ? 5 : 4, 0, Math.PI * 2);
+      ctx.fillStyle = '#0b0d0e';
+      ctx.fill();
     }
+
+    // 끄는 동안 손가락 위에 돋보기
+    if (editorState.drag >= 0 && editorState.hover) {
+      drawLoupe(ctx, f, e, editorState.hover);
+    }
+  }
+
+  /* 손가락에 가려지는 부분을 위쪽 원형 돋보기로 보여 준다 */
+  function drawLoupe(ctx, f, e, hp) {
+    const R = Math.min(76, Math.max(54, f.w * 0.22));
+    const ZOOM = 2.4;
+    const cx = Math.min(f.w - R - 8, Math.max(R + 8, hp.x));
+    let cy = hp.y - (R + 56);
+    if (cy - R < 8) cy = Math.min(f.h - R - 8, hp.y + R + 56);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.fillStyle = '#0b0d0e';
+    ctx.fill();
+    ctx.clip();
+    ctx.translate(cx, cy);
+    ctx.scale(ZOOM, ZOOM);
+    ctx.translate(-hp.x, -hp.y);
+    ctx.drawImage(e.canvas, f.ox, f.oy, e.canvas.width * f.scale, e.canvas.height * f.scale);
+    ctx.restore();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R - 3, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.95)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(cx - 14, cy); ctx.lineTo(cx - 4, cy);
+    ctx.moveTo(cx + 4, cy); ctx.lineTo(cx + 14, cy);
+    ctx.moveTo(cx, cy - 14); ctx.lineTo(cx, cy - 4);
+    ctx.moveTo(cx, cy + 4); ctx.lineTo(cx, cy + 14);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, 3, 0, Math.PI * 2);
+    ctx.fillStyle = '#fde047';
+    ctx.fill();
   }
 
   function canvasPoint(ev) {
@@ -2781,11 +3115,12 @@
   }
 
   editorCanvas.addEventListener('pointerdown', (ev) => {
-    if (!editorState.open) return;
+    if (!editorState.open || editorState.busy) return;
     const f = editorState.fit;
+    if (!f) return;
     const p = canvasPoint(ev);
     let best = -1;
-    let bd = 46;
+    let bd = GRAB_R;
     for (let i = 0; i < 4; i++) {
       const q = editorState.quad[i];
       const qx = q.x * f.scale + f.ox;
@@ -2795,19 +3130,25 @@
     }
     if (best >= 0) {
       editorState.drag = best;
+      editorState.hover = { x: p.dx, y: p.dy };
       try { editorCanvas.setPointerCapture(ev.pointerId); } catch (e) {}
+      editorCanvas.classList.add('dragging');
       ev.preventDefault();
       drawEditor();
     }
   });
 
   editorCanvas.addEventListener('pointermove', (ev) => {
-    if (!editorState.open || editorState.drag < 0) return;
+    if (!editorState.open || editorState.busy || editorState.drag < 0) return;
     const e = editorState.entry;
     const p = canvasPoint(ev);
     const c = editorState.quad[editorState.drag];
-    c.x = Math.max(0, Math.min(e.canvas.width, p.x));
-    c.y = Math.max(0, Math.min(e.canvas.height, p.y));
+    const nx = Math.max(0, Math.min(e.canvas.width, p.x));
+    const ny = Math.max(0, Math.min(e.canvas.height, p.y));
+    if (Math.abs(nx - c.x) > 0.01 || Math.abs(ny - c.y) > 0.01) editorState.dirty = true;
+    c.x = nx;
+    c.y = ny;
+    editorState.hover = { x: p.dx, y: p.dy };
     ev.preventDefault();
     drawEditor();
   });
@@ -2816,12 +3157,21 @@
     editorCanvas.addEventListener(t, () => {
       if (editorState.drag >= 0) {
         editorState.drag = -1;
+        editorState.hover = null;
+        editorCanvas.classList.remove('dragging');
         drawEditor();
       }
     });
   });
 
-  editorCancelBtn.addEventListener('click', closeEditor);
+  editorCancelBtn.addEventListener('click', () => {
+    if (editorState.busy) return;
+    const changed = editorState.dirty;
+    closeEditor();
+    showToast(changed
+      ? '바꾼 구간은 담지 않았어요 · 사진은 자동 결과 그대로 있어요'
+      : '사진은 그대로 담겨 있어요');
+  });
 
   editorRotateBtn.addEventListener('click', () => {
     // 모서리 순서를 한 칸 돌려 90° 회전 (TL←BL, TR←TL, BR←TR, BL←BR)
@@ -2832,28 +3182,54 @@
 
   editorAutoBtn.addEventListener('click', () => {
     const e = editorState.entry;
-    if (!e) return;
+    if (!e || editorState.busy) return;
     let det = null;
     try { det = detectDoc(e.canvas); } catch (err) { det = null; }
-    if (det && det.ok) {
+    if (det && det.quad && (det.strict || det.support >= 0.40)) {
       editorState.quad = det.quad.map(p => ({ x: p.x, y: p.y }));
+      editorState.dirty = true;
+      editorConf.textContent = `자동 인식 ${Math.round(det.support * 100)}%${det.strict ? ' · 네 변 확인됨' : ' · 조금 어긋날 수 있어요'}`;
       drawEditor();
-      showToast(`자동 인식 다시 했어요 (신뢰도 ${Math.round(det.support * 100)}%)`);
+      showToast(det.strict ? '자동으로 다시 찾았어요' : '찾긴 했지만 어긋날 수 있어요 · 점을 확인해 주세요');
     } else {
       showToast('자동으로 못 찾았어요. 점을 직접 옮겨 주세요.');
     }
   });
 
-  editorApplyBtn.addEventListener('click', async () => {
+  editorFullBtn.addEventListener('click', () => {
+    const e = editorState.entry;
+    if (!e || editorState.busy) return;
+    editorState.quad = safeQuad(e.canvas.width, e.canvas.height, 0.004);
+    editorState.dirty = true;
+    drawEditor();
+  });
+
+  /* useCrop=false 면 자르지 않고 원본 비율 그대로 담는다 */
+  async function applyEditor(useCrop) {
     const e = editorState.entry;
     const id = editorState.itemId;
-    if (!e || !id) return;
-    editorApplyBtn.disabled = true;
-    editorApplyBtn.textContent = '펴는 중…';
+    if (!e || !id || editorState.busy) return;
+
+    let quad = null;
+    if (useCrop) {
+      quad = editorState.quad.map(p => ({ x: p.x, y: p.y }));
+      if (!quadUserOk(quad, e.canvas.width, e.canvas.height)) {
+        showToast('모서리가 엇갈렸어요. 네 점이 시계 방향이 되게 다시 맞춰 주세요.');
+        return;
+      }
+    }
+
+    setEditorBusy(true, useCrop ? '펴는 중…' : '담는 중…');
     try {
       const cfg = MODES[e.mode] || MODES[currentMode] || MODES['doc-scan'];
-      const res = renderPipeline(e.canvas, editorState.quad, cfg);
-      const enc = encodeCanvas(res.canvas, cfg);
+      let eff = cfg;
+      let colorFallback = false;
+      if (cfg.pipeline === 'scan' && !e.docLike) {
+        eff = Object.assign({}, cfg, { pipeline: 'color', contrast: 1.06 });
+        colorFallback = true;
+      }
+      const res = renderPipeline(e.canvas, quad, eff);
+      const enc = encodeCanvas(res.canvas, eff);
       const all = await dbGetAll();
       const it = all.find(x => x.id === id);
       if (!it) throw new Error('사진을 못 찾았어요');
@@ -2861,23 +3237,30 @@
       it.compressedSize = enc.byteSize;
       it.width = res.width;
       it.height = res.height;
-      it.warped = true;
+      it.warped = !!res.warped;
+      it.colorFallback = colorFallback;
       await dbPut(it);
-      e.quad = editorState.quad.map(p => ({ x: p.x, y: p.y }));
+      e.quad = quad ? quad.map(p => ({ x: p.x, y: p.y })) : null;
+      e.hadQuad = !!quad;
+      e.dirty = false;
       closeEditor();
       await refresh();
       if (session.last && session.last.id === id) {
         session.last = it;
         renderShotMode();
       }
-      showToast(`다시 펴서 담았어요 · ${formatBytes(enc.byteSize)}`);
+      showToast(quad
+        ? `맞춘 구간으로 펴서 담았어요 · ${formatBytes(enc.byteSize)}`
+        : `자르지 않고 그대로 담았어요 · ${formatBytes(enc.byteSize)}`);
     } catch (err) {
-      showToast('모서리 저장 실패: ' + ((err && err.message) || '오류'));
+      showToast('저장 실패: ' + ((err && err.message) || '오류'));
     } finally {
-      editorApplyBtn.disabled = false;
-      editorApplyBtn.textContent = '이대로 펴기';
+      setEditorBusy(false);
     }
-  });
+  }
+
+  editorApplyBtn.addEventListener('click', () => { applyEditor(true); });
+  editorNoCropBtn.addEventListener('click', () => { applyEditor(false); });
 
   window.addEventListener('resize', () => {
     if (editorState.open) {
