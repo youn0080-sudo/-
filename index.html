@@ -3153,15 +3153,16 @@
     drawEditor();
   });
 
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => {
-    editorCanvas.addEventListener(t, () => {
-      if (editorState.drag >= 0) {
-        editorState.drag = -1;
-        editorState.hover = null;
-        editorCanvas.classList.remove('dragging');
-        drawEditor();
-      }
-    });
+  /* 손을 떼면 끝 — 캔버스 밖에서 떼도 놓치지 않도록 window에서 받는다 */
+  function endCornerDrag() {
+    if (editorState.drag < 0) return;
+    editorState.drag = -1;
+    editorState.hover = null;
+    editorCanvas.classList.remove('dragging');
+    drawEditor();
+  }
+  ['pointerup', 'pointercancel'].forEach(t => {
+    window.addEventListener(t, endCornerDrag, true);
   });
 
   editorCancelBtn.addEventListener('click', () => {
